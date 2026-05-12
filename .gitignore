@@ -32,8 +32,23 @@ ENV/
 
 # Credentials
 .env
+.env.local
 credentials.json
 token.json
+*.pem
 
 # Logs
-*.log 
+*.log
+
+# Local DB / cache
+*.sqlite
+*.sqlite3
+.cache/
+
+# Tunneling tools (use cloud webhook instead)
+ngrok
+ngrok.exe
+
+# OS
+.DS_Store
+Thumbs.db
