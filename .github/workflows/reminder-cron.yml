@@ -1,0 +1,50 @@
+name: Reminder cron + keep-warm
+
+on:
+  schedule:
+    # Every 5 minutes. GitHub Actions cron may delay 1-3 min under load.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: reminder-cron
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Keep Render service warm
+        if: ${{ env.RENDER_APP_URL != '' }}
+        env:
+          RENDER_APP_URL: ${{ secrets.RENDER_APP_URL }}
+        run: |
+          curl --max-time 30 --retry 2 --retry-delay 5 \
+            -fsSL "${RENDER_APP_URL%/}/healthz" || \
+            echo "Keep-warm ping failed (non-fatal)"
+
+      - name: Run reminder scan
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_CHANNEL_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
+          LINE_DEFAULT_USER_ID: ${{ secrets.LINE_DEFAULT_USER_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          GOOGLE_CALENDAR_CREDENTIALS: ${{ secrets.GOOGLE_CALENDAR_CREDENTIALS }}
+          GOOGLE_CALENDAR_TOKEN: ${{ secrets.GOOGLE_CALENDAR_TOKEN }}
+          REMINDER_MINUTES_BEFORE: ${{ vars.REMINDER_MINUTES_BEFORE || '15' }}
+          TZ: Asia/Taipei
+        run: python -m jobs.reminder_check
