@@ -30,6 +30,11 @@ from linebot.v3.messaging.api_client import ApiClient
 import openai
 import requests
 
+# 資產管理模組（Web 儀表板 + LINE 指令）
+from assets.web import asset_bp
+from assets import db as asset_db
+from assets.line_commands import handle_asset_command
+
 # 設定日誌
 logging.basicConfig(
     level=logging.DEBUG,
@@ -46,6 +51,10 @@ for handler in logging.getLogger().handlers[:]:
     logging.getLogger().removeHandler(handler)
 
 app = Flask(__name__)
+
+# 註冊資產管理 Web 介面（/assets/...）並初始化資料庫
+app.register_blueprint(asset_bp)
+asset_db.init_db()
 
 # LINE Bot 設定
 configuration = Configuration(access_token=os.getenv('LINE_CHANNEL_ACCESS_TOKEN'))
@@ -282,8 +291,14 @@ def handle_message(event):
     logger.debug(f"事件詳情: {event}")
     
     try:
+        # 先嘗試把訊息當成資產管理指令處理；非資產指令會回傳 None 而繼續行事曆流程
+        user_id = getattr(event.source, 'user_id', None) or 'default'
+        asset_reply = handle_asset_command(user_id, event.message.text)
+
         if event.message.text.lower() == "測試":
             reply_text = "收到測試訊息！LINE Bot 正常運作中。"
+        elif asset_reply is not None:
+            reply_text = asset_reply
         else:
             event_data = parse_event_text(event.message.text)
             if event_data:

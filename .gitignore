@@ -36,4 +36,8 @@ credentials.json
 token.json
 
 # Logs
-*.log 
+*.log
+
+# 資產管理資料庫（本機資料，不進版控）
+assets.db
+*.db 
