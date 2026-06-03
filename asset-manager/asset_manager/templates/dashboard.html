@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>資產管理儀表板</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2:#273449; --text:#e2e8f0; --muted:#94a3b8;
+    --green:#34d399; --red:#f87171; --amber:#fbbf24; --blue:#60a5fa; --border:#334155;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI","Noto Sans TC",sans-serif;
+         background:var(--bg); color:var(--text); padding:16px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  h2 { font-size:15px; margin:0 0 12px; color:var(--muted); font-weight:600; letter-spacing:.5px;}
+  .sub { color:var(--muted); font-size:12px; margin-bottom:16px; }
+  .grid { display:grid; gap:14px; }
+  .kpis { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+  .kpi .label { color:var(--muted); font-size:12px; }
+  .kpi .value { font-size:22px; font-weight:700; margin-top:6px; }
+  .pos { color:var(--green);} .neg{color:var(--red);} .warn{color:var(--amber);}
+  .cols { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); margin-top:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:600; }
+  .tag { display:inline-block; background:var(--card2); border-radius:6px; padding:2px 8px; font-size:11px; }
+  .flag { color:var(--amber); font-size:11px; display:block; }
+  .alert { background:var(--card2); border-left:3px solid var(--amber); padding:8px 12px;
+           border-radius:8px; margin-bottom:8px; font-size:13px; }
+  .alert.ok { border-left-color:var(--green); }
+  button { background:var(--blue); color:#04203f; border:none; border-radius:8px; padding:8px 14px;
+           font-weight:600; cursor:pointer; font-size:13px; }
+  button.ghost { background:var(--card2); color:var(--text); }
+  button.danger { background:transparent; color:var(--red); padding:2px 8px; font-size:12px; }
+  input,select { background:var(--bg); color:var(--text); border:1px solid var(--border);
+                 border-radius:8px; padding:7px 9px; font-size:13px; width:100%; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:end; }
+  .field { flex:1; min-width:90px; }
+  .field label { font-size:11px; color:var(--muted); display:block; margin-bottom:3px; }
+  .toolbar { display:flex; gap:8px; align-items:center; margin:10px 0; flex-wrap:wrap; }
+  .ai { white-space:pre-wrap; line-height:1.7; font-size:14px; }
+  .muted { color:var(--muted); font-size:12px; }
+  details { margin-top:10px; }
+  summary { cursor:pointer; color:var(--blue); font-size:13px; }
+  .progress { background:var(--card2); border-radius:6px; height:10px; overflow:hidden; margin-top:4px;}
+  .progress > div { background:var(--green); height:100%; }
+</style>
+</head>
+<body>
+  <h1>💰 資產管理儀表板</h1>
+  <div class="sub">使用者：<span id="userId">{{ user }}</span></div>
+
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="grid cols">
+    <div class="card">
+      <h2>資產配置</h2>
+      <canvas id="allocChart" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h2>淨值情境試算</h2>
+      <div class="toolbar">
+        <label class="muted">年數</label>
+        <input type="range" id="yearsRange" min="1" max="40" value="10" style="flex:1">
+        <span id="yearsLabel" class="muted">10 年</span>
+      </div>
+      <canvas id="projChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h2>⚠️ 風險提醒</h2>
+    <div id="alerts"></div>
+  </div>
+
+  <div class="grid cols">
+    <div class="card">
+      <h2>資產明細</h2>
+      <table><thead><tr><th>名稱</th><th>類別</th><th>金額</th><th>報酬%</th><th></th></tr></thead>
+        <tbody id="assetRows"></tbody></table>
+      <details>
+        <summary>＋ 新增資產</summary>
+        <div class="row" style="margin-top:10px;">
+          <div class="field"><label>名稱</label><input id="a_name"></div>
+          <div class="field"><label>類別</label><select id="a_cat"></select></div>
+          <div class="field"><label>金額</label><input id="a_amt" type="number"></div>
+          <div class="field"><label>年報酬%</label><input id="a_ret" type="number" value="0"></div>
+          <button onclick="addAsset()">新增</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>借貸明細</h2>
+      <table><thead><tr><th>名稱</th><th>餘額</th><th>利率%</th><th>月付</th><th>還清</th><th></th></tr></thead>
+        <tbody id="loanRows"></tbody></table>
+      <details>
+        <summary>＋ 新增借貸</summary>
+        <div class="row" style="margin-top:10px;">
+          <div class="field"><label>名稱</label><input id="l_name"></div>
+          <div class="field"><label>剩餘本金</label><input id="l_bal" type="number"></div>
+          <div class="field"><label>年利率%</label><input id="l_rate" type="number"></div>
+          <div class="field"><label>每月還款</label><input id="l_pay" type="number"></div>
+          <button onclick="addLiability()">新增</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="grid cols">
+    <div class="card">
+      <h2>🎯 資產目標</h2>
+      <div id="goalList"></div>
+      <details>
+        <summary>＋ 新增目標</summary>
+        <div class="row" style="margin-top:10px;">
+          <div class="field"><label>名稱</label><input id="g_name"></div>
+          <div class="field"><label>目標金額</label><input id="g_amt" type="number"></div>
+          <div class="field"><label>目標日期</label><input id="g_date" type="date"></div>
+          <button onclick="addGoal()">新增</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>⚙️ 收支設定</h2>
+      <div class="row">
+        <div class="field"><label>月收入</label><input id="s_income" type="number"></div>
+        <div class="field"><label>每月儲蓄/投入</label><input id="s_saving" type="number"></div>
+        <div class="field"><label>預設報酬%</label><input id="s_ret" type="number"></div>
+        <button onclick="saveSettings()">儲存</button>
+      </div>
+      <p class="muted" style="margin-top:10px;">「每月投入」會納入情境試算與目標達成計算。</p>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h2>🤖 AI 客觀分析與建議</h2>
+    <button onclick="runAnalysis()" id="aiBtn">產生分析</button>
+    <div id="aiOut" class="ai" style="margin-top:14px;"></div>
+  </div>
+
+<script>
+const USER = {{ user|tojson }};
+const CATS = ["現金","定存","債券","基金","股票","房地產","加密貨幣","其他"];
+let allocChart, projChart;
+const fmt = n => (n==null?"—":Number(n).toLocaleString("zh-TW",{maximumFractionDigits:0})+" 元");
+const pct = n => (n==null?"—":(n*100).toFixed(0)+"%");
+
+CATS.forEach(c => { const o=document.createElement("option"); o.value=o.textContent=c; document.getElementById("a_cat").appendChild(o); });
+
+async function api(path, method="GET", body) {
+  const opt = { method, headers:{"Content-Type":"application/json"} };
+  if (body) { body.user = USER; opt.body = JSON.stringify(body); }
+  const sep = path.includes("?") ? "&" : "?";
+  const r = await fetch(path + sep + "user=" + encodeURIComponent(USER), opt);
+  return r.json();
+}
+
+function kpi(label, value, cls="") {
+  return `<div class="card kpi"><div class="label">${label}</div><div class="value ${cls}">${value}</div></div>`;
+}
+
+async function load() {
+  const years = +document.getElementById("yearsRange").value;
+  const s = await api("/assets/api/snapshot?years=" + years);
+  renderKpis(s); renderAlloc(s); renderProj(s); renderAlerts(s);
+  renderAssets(s); renderLoans(s); renderGoals(s); fillSettings(s);
+}
+
+function renderKpis(s) {
+  const nw = s.net_worth>=0 ? "pos" : "neg";
+  const dr = s.debt_ratio>0.6 ? "neg" : (s.debt_ratio>0.4 ? "warn" : "pos");
+  document.getElementById("kpis").innerHTML =
+    kpi("總資產", fmt(s.total_assets)) +
+    kpi("總負債", fmt(s.total_debt)) +
+    kpi("淨值", fmt(s.net_worth), nw) +
+    kpi("負債比", pct(s.debt_ratio), dr) +
+    kpi("加權報酬率", s.weighted_return+"%") +
+    kpi("風險分數", s.risk_score.toFixed(2), s.risk_score>0.7?"warn":"");
+}
+
+function renderAlloc(s) {
+  const labels = Object.keys(s.allocation), data = Object.values(s.allocation);
+  const colors = ["#34d399","#60a5fa","#fbbf24","#f87171","#a78bfa","#22d3ee","#fb923c","#94a3b8"];
+  if (allocChart) allocChart.destroy();
+  if (!labels.length) { document.getElementById("allocChart").style.display="none"; return; }
+  document.getElementById("allocChart").style.display="block";
+  allocChart = new Chart(document.getElementById("allocChart"), {
+    type:"doughnut",
+    data:{ labels, datasets:[{ data, backgroundColor:colors, borderColor:"#1e293b", borderWidth:2 }] },
+    options:{ plugins:{ legend:{ labels:{ color:"#e2e8f0" }, position:"bottom" } } }
+  });
+}
+
+function renderProj(s) {
+  const years = s.projection_years;
+  const labels = Array.from({length:years+1}, (_,i)=>"第"+i+"年");
+  const palette = { "保守":"#f87171", "中性":"#60a5fa", "樂觀":"#34d399" };
+  const datasets = Object.entries(s.scenarios).map(([k,v]) => ({
+    label:`${k} (${v.rate}%)`, data:v.series, borderColor:palette[k]||"#94a3b8",
+    backgroundColor:"transparent", tension:.25, pointRadius:0
+  }));
+  if (projChart) projChart.destroy();
+  projChart = new Chart(document.getElementById("projChart"), {
+    type:"line",
+    data:{ labels, datasets },
+    options:{ plugins:{ legend:{ labels:{ color:"#e2e8f0" } } },
+      scales:{ x:{ ticks:{ color:"#94a3b8", maxTicksLimit:8 } },
+        y:{ ticks:{ color:"#94a3b8", callback:v=>(v/10000).toFixed(0)+"萬" } } } }
+  });
+}
+
+function renderAlerts(s) {
+  document.getElementById("alerts").innerHTML = s.alerts.map(a => {
+    const ok = a.startsWith("✅");
+    return `<div class="alert ${ok?'ok':''}">${a}</div>`;
+  }).join("");
+}
+
+function renderAssets(s) {
+  document.getElementById("assetRows").innerHTML = s.assets.map(a =>
+    `<tr><td>${a.name}</td><td><span class="tag">${a.category}</span></td>
+     <td>${fmt(a.amount)}</td><td>${a.annual_return}</td>
+     <td><button class="danger" onclick="delAsset(${a.id})">刪除</button></td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">尚無資產</td></tr>`;
+}
+
+function renderLoans(s) {
+  document.getElementById("loanRows").innerHTML = s.loans.map(l => {
+    const payoff = l.months_to_payoff ? (l.months_to_payoff/12).toFixed(1)+"年" : "⚠️無法還清";
+    const flags = l.flags.map(f=>`<span class="flag">⚠️ ${f}</span>`).join("");
+    return `<tr><td>${l.name}${flags}</td><td>${fmt(l.balance)}</td><td>${l.annual_rate}</td>
+      <td>${fmt(l.monthly_payment)}</td><td>${payoff}</td>
+      <td><button class="danger" onclick="delLoan(${l.id})">刪除</button></td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="muted">尚無借貸</td></tr>`;
+}
+
+function renderGoals(s) {
+  document.getElementById("goalList").innerHTML = s.goals.map(g => {
+    const prog = g.progress!=null ? Math.max(0, Math.min(100, g.progress*100)) : 0;
+    let detail = "";
+    if (g.required_monthly_saving!=null) {
+      const ok = g.on_track ? `<span class="pos">目前進度可達標 ✅</span>`
+        : `每月需投入 <b>${fmt(g.required_monthly_saving)}</b>`;
+      detail = `剩 ${g.years_left} 年，${ok}`;
+    } else if (g.months_to_reach!=null) {
+      detail = `依目前儲蓄約 ${(g.months_to_reach/12).toFixed(1)} 年達成`;
+    } else if (g.months_to_reach===null) {
+      detail = `<span class="warn">依目前儲蓄難以達成，請提高每月投入</span>`;
+    }
+    return `<div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;">
+        <b>${g.name}</b>
+        <span class="muted">${fmt(g.target_amount)}
+          <button class="danger" onclick="delGoal(${g.id})">刪除</button></span></div>
+      <div class="progress"><div style="width:${prog}%"></div></div>
+      <div class="muted" style="margin-top:4px;">進度 ${pct(g.progress)}　${detail}</div>
+    </div>`;
+  }).join("") || `<div class="muted">尚未設定目標</div>`;
+}
+
+function fillSettings(s) {
+  document.getElementById("s_income").value = s.monthly_income||"";
+  document.getElementById("s_saving").value = s.monthly_saving||"";
+  document.getElementById("s_ret").value = s.weighted_return||6;
+}
+
+async function addAsset() {
+  const name=document.getElementById("a_name").value.trim(); if(!name) return alert("請輸入名稱");
+  await api("/assets/api/assets","POST",{ name, category:document.getElementById("a_cat").value,
+    amount:+document.getElementById("a_amt").value, annual_return:+document.getElementById("a_ret").value });
+  document.getElementById("a_name").value=document.getElementById("a_amt").value="";
+  load();
+}
+async function delAsset(id){ if(confirm("確定刪除？")){ await api("/assets/api/assets/"+id,"DELETE"); load(); } }
+
+async function addLiability() {
+  const name=document.getElementById("l_name").value.trim(); if(!name) return alert("請輸入名稱");
+  await api("/assets/api/liabilities","POST",{ name, balance:+document.getElementById("l_bal").value,
+    annual_rate:+document.getElementById("l_rate").value, monthly_payment:+document.getElementById("l_pay").value });
+  document.getElementById("l_name").value="";
+  load();
+}
+async function delLoan(id){ if(confirm("確定刪除？")){ await api("/assets/api/liabilities/"+id,"DELETE"); load(); } }
+
+async function addGoal() {
+  const name=document.getElementById("g_name").value.trim(); if(!name) return alert("請輸入名稱");
+  await api("/assets/api/goals","POST",{ name, target_amount:+document.getElementById("g_amt").value,
+    target_date:document.getElementById("g_date").value });
+  document.getElementById("g_name").value="";
+  load();
+}
+async function delGoal(id){ if(confirm("確定刪除？")){ await api("/assets/api/goals/"+id,"DELETE"); load(); } }
+
+async function saveSettings() {
+  await api("/assets/api/settings","POST",{ monthly_income:document.getElementById("s_income").value,
+    monthly_saving:document.getElementById("s_saving").value, default_return:document.getElementById("s_ret").value });
+  load();
+}
+
+async function runAnalysis() {
+  const btn=document.getElementById("aiBtn"); btn.disabled=true; btn.textContent="分析中…";
+  document.getElementById("aiOut").textContent="";
+  try {
+    const years=+document.getElementById("yearsRange").value;
+    const r = await api("/assets/api/analysis","POST",{ years });
+    document.getElementById("aiOut").textContent = r.commentary || "（無結果）";
+  } catch(e) { document.getElementById("aiOut").textContent = "分析失敗：" + e; }
+  btn.disabled=false; btn.textContent="重新產生分析";
+}
+
+document.getElementById("yearsRange").addEventListener("input", e => {
+  document.getElementById("yearsLabel").textContent = e.target.value + " 年";
+});
+document.getElementById("yearsRange").addEventListener("change", load);
+
+load();
+</script>
+</body>
+</html>

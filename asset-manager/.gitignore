@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+ENV/
+
+# 本機資產資料（請自行備份，不進版控）
+assets.db
+*.db
+
+# 環境變數
+.env
+
+# 日誌
+*.log
