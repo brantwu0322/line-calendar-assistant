@@ -180,14 +180,17 @@ def rule_commentary(snapshot):
 
 
 def ai_commentary(snapshot, question=None):
-    """呼叫 OpenAI 產生客觀分析與建議；未設定金鑰或失敗時退回規則式文字。"""
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
+    """呼叫 Anthropic Claude 產生客觀分析與建議；未設定金鑰或失敗時退回規則式文字。"""
+    if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
         return rule_commentary(snapshot)
 
     try:
-        import openai
+        import anthropic
+    except ImportError:
+        logger.warning("未安裝 anthropic 套件，改用規則式文字分析（請 pip install anthropic）")
+        return rule_commentary(snapshot)
 
+    try:
         # 只傳必要的彙整數據給模型，避免冗長與隱私外洩。
         digest = {
             "總資產": snapshot["total_assets"],
@@ -224,17 +227,24 @@ def ai_commentary(snapshot, question=None):
         if question:
             user_content += f"\n\n使用者另外想問：{question}"
 
-        client = openai.OpenAI(api_key=api_key)
-        resp = client.chat.completions.create(
-            model=os.getenv("ASSET_AI_MODEL", "gpt-4o-mini"),
-            messages=[
-                {"role": "system", "content": system},
-                {"role": "user", "content": user_content},
-            ],
-            temperature=0.3,
-            max_tokens=700,
-        )
-        return resp.choices[0].message.content.strip()
+        model = os.getenv("ASSET_AI_MODEL", "claude-opus-4-8")
+        request = {
+            "model": model,
+            "max_tokens": 4096,
+            # 系統提示固定不變，標記為可快取前綴（prompt caching）
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            "messages": [{"role": "user", "content": user_content}],
+        }
+        # Opus / Sonnet 4.6 支援自適應思考與 effort；其餘模型（如 Haiku）略過以免 400
+        if "opus" in model or "sonnet-4-6" in model:
+            request["thinking"] = {"type": "adaptive"}
+            request["output_config"] = {"effort": "medium"}
+
+        # 預設由環境變數 ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN 解析憑證
+        client = anthropic.Anthropic()
+        resp = client.messages.create(**request)
+        text = "".join(b.text for b in resp.content if b.type == "text").strip()
+        return text or rule_commentary(snapshot)
     except Exception as e:  # noqa: BLE001 - 任何失敗都安全退回規則式
         logger.error(f"AI 分析失敗，改用規則式文字：{e}")
         return rule_commentary(snapshot)

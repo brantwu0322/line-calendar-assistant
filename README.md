@@ -17,7 +17,7 @@
 ### 資產管理
 - **資產盤點**：一目瞭然掌握總資產、總負債、淨值、負債比與資產配置
 - **借貸風險**：自動試算每筆貸款的還清年限、總利息，並標示高利率/負攤還風險
-- **客觀分析**：規則計算財務健康度，並用 AI（OpenAI）產生中肯的文字分析與提醒
+- **客觀分析**：規則計算財務健康度，並用 AI（Anthropic Claude）產生中肯的文字分析與提醒
 - **情境試算**：保守 / 中性 / 樂觀三種報酬情境，試算 N 年後的資產累積
 - **目標規劃**：設定資產目標，自動計算每月需投入多少、是否在軌道上
 - **雙介面**：LINE 文字指令隨手記錄，Web 儀表板（含互動圖表）完整檢視
@@ -43,7 +43,7 @@
 | 使用說明 | `資產說明` |
 
 > 資產資料以 SQLite 儲存（預設 `assets.db`，可用環境變數 `ASSET_DB_PATH` 覆寫）。
-> AI 分析需設定 `OPENAI_API_KEY`，未設定時自動退回規則式文字分析。
+> AI 分析需設定 `ANTHROPIC_API_KEY`（並 `pip install anthropic`），未設定時自動退回規則式文字分析。
 > LINE 指令回覆的儀表板連結會使用環境變數 `BASE_URL` 組成完整網址。
 
 ## 安裝步驟
@@ -70,14 +70,15 @@ python app.py
 - `LINE_CHANNEL_SECRET`: LINE Channel Secret
 - `LINE_CHANNEL_ACCESS_TOKEN`: LINE Channel Access Token
 - `GOOGLE_CALENDAR_CREDENTIALS`: Google Calendar API 認證資訊
-- `OPENAI_API_KEY`: OpenAI API 金鑰（行程解析與 AI 資產分析；未設定時資產分析改用規則式）
+- `OPENAI_API_KEY`: OpenAI API 金鑰（行事曆行程解析與語音辨識）
+- `ANTHROPIC_API_KEY`: Anthropic API 金鑰（AI 資產分析；未設定時資產分析改用規則式）
 
 資產管理可選用的環境變數：
 
 - `ASSET_DB_PATH`: SQLite 資料庫路徑（預設 `assets.db`）
 - `ASSET_DEFAULT_USER`: Web 儀表板預設使用者代號（預設 `default`）
 - `BASE_URL`: 服務對外網址，用於組成 LINE 回覆中的儀表板連結
-- `ASSET_AI_MODEL`: 資產 AI 分析使用的模型（預設 `gpt-4o-mini`）
+- `ASSET_AI_MODEL`: 資產 AI 分析使用的模型（預設 `claude-opus-4-8`）
 
 ## 使用方式
 

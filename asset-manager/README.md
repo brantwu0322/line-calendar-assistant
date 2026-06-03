@@ -9,7 +9,7 @@
 - **借貸風險**：自動試算每筆貸款還清年限、總利息，標示高利率/負攤還風險
 - **情境試算**：保守 / 中性 / 樂觀三種報酬，試算 N 年後資產累積（互動折線圖）
 - **目標規劃**：設定資產目標，自動算出每月需投入多少、是否在軌道上
-- **客觀分析**：規則式財務健康度評估與風險提醒；可選用 OpenAI 產生文字建議
+- **客觀分析**：規則式財務健康度評估與風險提醒；可選用 Anthropic Claude 產生文字建議
 - **隱私**：資料存在本機 `assets.db`；不設 AI 金鑰時完全不連外
 
 ## 快速開始
@@ -31,14 +31,15 @@ python app.py
 ## 啟用 AI 分析（選用）
 
 ```bash
-pip install openai
-export OPENAI_API_KEY=你的金鑰        # Windows: set OPENAI_API_KEY=...
+pip install anthropic
+export ANTHROPIC_API_KEY=你的金鑰      # Windows: set ANTHROPIC_API_KEY=...
 python app.py
 ```
 
-未安裝 `openai` 或未設金鑰時，「產生分析」會自動改用**本機規則式分析**，不會把資料傳出去。
+未安裝 `anthropic` 或未設金鑰時，「產生分析」會自動改用**本機規則式分析**，不會把資料傳出去。
 
-> AI 分析只會傳送彙整後的數字（總資產、負債比、借貸摘要等）給 OpenAI，不送逐筆原始備註。
+> AI 分析只會傳送彙整後的數字（總資產、負債比、借貸摘要等）給 Anthropic Claude，不送逐筆原始備註。
+> 預設使用 `claude-opus-4-8`，可用環境變數 `ASSET_AI_MODEL` 改成其他模型（例如 `claude-haiku-4-5` 較省）。
 
 ## 環境變數（皆為選用）
 
@@ -48,8 +49,8 @@ python app.py
 | `HOST` | 綁定位址 | `127.0.0.1`（僅本機） |
 | `ASSET_DB_PATH` | 資料庫檔案路徑 | `asset-manager/assets.db` |
 | `ASSET_DEFAULT_USER` | 預設使用者代號 | `default` |
-| `OPENAI_API_KEY` | 啟用 AI 分析 | （未設定＝規則式） |
-| `ASSET_AI_MODEL` | AI 模型 | `gpt-4o-mini` |
+| `ANTHROPIC_API_KEY` | 啟用 AI 分析（Claude） | （未設定＝規則式） |
+| `ASSET_AI_MODEL` | AI 模型 | `claude-opus-4-8` |
 | `AUTO_OPEN` | 啟動時自動開瀏覽器（`0` 關閉） | `1` |
 
 ## 測試
