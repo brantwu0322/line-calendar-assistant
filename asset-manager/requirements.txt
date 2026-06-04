@@ -1,6 +1,10 @@
 # 核心相依（必要）
 flask>=3.0
 
-# AI 客觀分析為選用功能；要啟用請額外安裝並設定 ANTHROPIC_API_KEY：
+# 自動載入 .env 設定檔（選用但建議；未安裝時改用 export/set 設定環境變數）
+python-dotenv>=1.0
+
+# AI 客觀分析為選用功能；要啟用請額外安裝並設定 ASSET_ANTHROPIC_API_KEY
+# （或共用的 ANTHROPIC_API_KEY）：
 #   pip install anthropic
 # 未安裝/未設定金鑰時，分析會自動改用本機規則式文字，不會連外。

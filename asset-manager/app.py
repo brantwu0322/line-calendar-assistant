@@ -12,6 +12,14 @@ import os
 import webbrowser
 from threading import Timer
 
+# 載入 .env（若有安裝 python-dotenv）。必須在匯入 asset_manager 之前執行，
+# 因為 db 模組在匯入當下就會讀取 ASSET_DB_PATH 等環境變數。
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from flask import Flask, redirect
 
 from asset_manager.web import asset_bp

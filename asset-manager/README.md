@@ -22,9 +22,15 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. 啟動（會自動打開瀏覽器）
+# 2.（選用）建立 .env 設定檔，填入金鑰等設定
+cp .env.example .env        # Windows: copy .env.example .env
+
+# 3. 啟動（會自動打開瀏覽器）
 python app.py
 ```
+
+> 程式會自動載入 `.env`（需 `pip install python-dotenv`，已含在 requirements）。
+> 不想用 `.env` 也可以直接 `export`／`set` 環境變數。
 
 啟動後開啟 <http://127.0.0.1:5000/> 即可使用。
 
