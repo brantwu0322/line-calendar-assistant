@@ -78,7 +78,7 @@ python app.py
 - `ASSET_DB_PATH`: SQLite 資料庫路徑（預設 `assets.db`）
 - `ASSET_DEFAULT_USER`: Web 儀表板預設使用者代號（預設 `default`）
 - `BASE_URL`: 服務對外網址，用於組成 LINE 回覆中的儀表板連結
-- `ASSET_AI_MODEL`: 資產 AI 分析使用的模型（預設 `claude-opus-4-8`）
+- `ASSET_AI_MODEL`: 資產 AI 分析使用的模型（預設 `claude-sonnet-4-6`；要更深入分析可設 `claude-opus-4-8`，要更快更省可設 `claude-haiku-4-5`）
 
 ## 使用方式
 

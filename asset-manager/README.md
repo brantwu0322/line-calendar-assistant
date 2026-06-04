@@ -39,7 +39,7 @@ python app.py
 未安裝 `anthropic` 或未設金鑰時，「產生分析」會自動改用**本機規則式分析**，不會把資料傳出去。
 
 > AI 分析只會傳送彙整後的數字（總資產、負債比、借貸摘要等）給 Anthropic Claude，不送逐筆原始備註。
-> 預設使用 `claude-opus-4-8`，可用環境變數 `ASSET_AI_MODEL` 改成其他模型（例如 `claude-haiku-4-5` 較省）。
+> 預設使用 `claude-sonnet-4-6`（速度與品質的平衡）；可用環境變數 `ASSET_AI_MODEL` 改成 `claude-opus-4-8`（更深入）或 `claude-haiku-4-5`（更快更省）。
 
 ## 環境變數（皆為選用）
 
@@ -50,7 +50,7 @@ python app.py
 | `ASSET_DB_PATH` | 資料庫檔案路徑 | `asset-manager/assets.db` |
 | `ASSET_DEFAULT_USER` | 預設使用者代號 | `default` |
 | `ANTHROPIC_API_KEY` | 啟用 AI 分析（Claude） | （未設定＝規則式） |
-| `ASSET_AI_MODEL` | AI 模型 | `claude-opus-4-8` |
+| `ASSET_AI_MODEL` | AI 模型 | `claude-sonnet-4-6` |
 | `AUTO_OPEN` | 啟動時自動開瀏覽器（`0` 關閉） | `1` |
 
 ## 測試

@@ -227,7 +227,7 @@ def ai_commentary(snapshot, question=None):
         if question:
             user_content += f"\n\n使用者另外想問：{question}"
 
-        model = os.getenv("ASSET_AI_MODEL", "claude-opus-4-8")
+        model = os.getenv("ASSET_AI_MODEL", "claude-sonnet-4-6")
         request = {
             "model": model,
             "max_tokens": 4096,
