@@ -71,10 +71,11 @@ python app.py
 - `LINE_CHANNEL_ACCESS_TOKEN`: LINE Channel Access Token
 - `GOOGLE_CALENDAR_CREDENTIALS`: Google Calendar API 認證資訊
 - `OPENAI_API_KEY`: OpenAI API 金鑰（行事曆行程解析與語音辨識）
-- `ANTHROPIC_API_KEY`: Anthropic API 金鑰（AI 資產分析；未設定時資產分析改用規則式）
+- `ANTHROPIC_API_KEY`: Anthropic API 金鑰（AI 資產分析的共用後備金鑰；未設定時資產分析改用規則式）
 
 資產管理可選用的環境變數：
 
+- `ASSET_ANTHROPIC_API_KEY`: 資產工具專屬的 Anthropic 金鑰（會優先於 `ANTHROPIC_API_KEY`）。建議在 Anthropic Console 為本工具另開一個 Workspace 並產生專屬金鑰，即可與其他專案分開統計花費
 - `ASSET_DB_PATH`: SQLite 資料庫路徑（預設 `assets.db`）
 - `ASSET_DEFAULT_USER`: Web 儀表板預設使用者代號（預設 `default`）
 - `BASE_URL`: 服務對外網址，用於組成 LINE 回覆中的儀表板連結

@@ -181,7 +181,8 @@ def rule_commentary(snapshot):
 
 def ai_commentary(snapshot, question=None):
     """呼叫 Anthropic Claude 產生客觀分析與建議；未設定金鑰或失敗時退回規則式文字。"""
-    if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")):
+    if not (os.getenv("ASSET_ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_API_KEY")
+            or os.getenv("ANTHROPIC_AUTH_TOKEN")):
         return rule_commentary(snapshot)
 
     try:
@@ -240,8 +241,10 @@ def ai_commentary(snapshot, question=None):
             request["thinking"] = {"type": "adaptive"}
             request["output_config"] = {"effort": "medium"}
 
-        # 預設由環境變數 ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN 解析憑證
-        client = anthropic.Anthropic()
+        # 優先使用本工具專屬金鑰 ASSET_ANTHROPIC_API_KEY，方便與其他專案分開計費；
+        # 未設定時退回標準的 ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN（含 SDK 預設解析）。
+        asset_key = os.getenv("ASSET_ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_API_KEY")
+        client = anthropic.Anthropic(api_key=asset_key) if asset_key else anthropic.Anthropic()
         resp = client.messages.create(**request)
         text = "".join(b.text for b in resp.content if b.type == "text").strip()
         return text or rule_commentary(snapshot)

@@ -32,11 +32,22 @@ python app.py
 
 ```bash
 pip install anthropic
-export ANTHROPIC_API_KEY=你的金鑰      # Windows: set ANTHROPIC_API_KEY=...
+export ASSET_ANTHROPIC_API_KEY=這個工具專屬的金鑰   # Windows: set ASSET_ANTHROPIC_API_KEY=...
 python app.py
 ```
 
 未安裝 `anthropic` 或未設金鑰時，「產生分析」會自動改用**本機規則式分析**，不會把資料傳出去。
+
+### 與其他專案分開計費
+
+本工具會**優先讀取 `ASSET_ANTHROPIC_API_KEY`**（沒設才退回共用的 `ANTHROPIC_API_KEY`）。
+要讓花費和其他 Claude 專案分開統計，建議在 [Anthropic Console](https://console.anthropic.com) 這樣做：
+
+1. 建立一個專屬的 **Workspace**（例如「資產管理工具」），可順便設每月花費上限。
+2. 在該 Workspace 底下 **產生一把新的 API Key**。
+3. 把這把金鑰設為 `ASSET_ANTHROPIC_API_KEY`，**只設在這個工具的環境**（例如它自己的 `.env`），不要設成全域變數。
+
+之後在 Console 就能依 Workspace / API Key 看到這個工具各自花了多少，其他專案完全不受影響。
 
 > AI 分析只會傳送彙整後的數字（總資產、負債比、借貸摘要等）給 Anthropic Claude，不送逐筆原始備註。
 > 預設使用 `claude-sonnet-4-6`（速度與品質的平衡）；可用環境變數 `ASSET_AI_MODEL` 改成 `claude-opus-4-8`（更深入）或 `claude-haiku-4-5`（更快更省）。
@@ -49,7 +60,8 @@ python app.py
 | `HOST` | 綁定位址 | `127.0.0.1`（僅本機） |
 | `ASSET_DB_PATH` | 資料庫檔案路徑 | `asset-manager/assets.db` |
 | `ASSET_DEFAULT_USER` | 預設使用者代號 | `default` |
-| `ANTHROPIC_API_KEY` | 啟用 AI 分析（Claude） | （未設定＝規則式） |
+| `ASSET_ANTHROPIC_API_KEY` | 本工具專屬金鑰（為了分開計費，優先使用） | （未設定則用下一個） |
+| `ANTHROPIC_API_KEY` | 共用的 Claude 金鑰（後備） | （未設定＝規則式） |
 | `ASSET_AI_MODEL` | AI 模型 | `claude-sonnet-4-6` |
 | `AUTO_OPEN` | 啟動時自動開瀏覽器（`0` 關閉） | `1` |
 
